@@ -690,6 +690,25 @@ body:not(.is-mobile) .mod-root .workspace-leaf-content[data-mode="preview"] .mar
   scrollbar-gutter: stable both-edges;
 }
 
+/* The editor cannot take a gutter on its left edge: CodeMirror places its cursor and
+   selection layers from the scroller's outer edge, so a left gutter pushes the Vim block
+   cursor that far to the right of the text. Padding of the bar's width centres the column
+   the same way. It assumes Obsidian's default file margin and the theme's 11px bar. */
+body:not(.is-mobile) .mod-root .workspace-leaf-content[data-mode="source"] .cm-scroller {
+  scrollbar-gutter: stable;
+}
+
+body:not(.is-mobile):not(.native-scrollbars) .mod-root .workspace-leaf-content[data-mode="source"] .cm-scroller {
+  padding-inline-start: calc(var(--size-4-8) + 11px);
+}
+
+/* Vim's block cursor is as wide as the character under it, which on an empty line is a
+   space: about 4px in a proportional font. Half an em keeps it reading as a block. On a
+   narrow letter the block runs a few pixels over the next one. */
+.markdown-source-view.mod-cm6 .cm-vimCursorLayer .cm-fat-cursor {
+  min-width: 0.5em;
+}
+
 /* The page scrolls under its floating header, so the theme draws its scrollbar: a slim pill
    that starts below the header's buttons instead of running up behind them. Resetting
    scrollbar-color is what lets the ::-webkit-scrollbar rules apply. Like the other scrollbar
@@ -865,16 +884,11 @@ body:not(.is-mobile) .mod-root .workspace-leaf-content[data-type="markdown"] .vi
 .markdown-rendered h3 { --heading-spacing: var(--craft-h3-gap-above); margin: var(--heading-spacing) 0 var(--craft-h3-gap-below); }
 .markdown-rendered h4 { --heading-spacing: var(--craft-h4-gap-above); margin: var(--heading-spacing) 0; }
 
-/* Craft has no blank lines: its paragraphs sit one paragraph gap apart. In live preview an
-   empty line of the note shrinks to that gap, so the editor keeps reading view's rhythm.
-   The child chain keeps this to the note's own lines, not a table cell being edited. */
-.markdown-source-view.mod-cm6.is-live-preview {
-  --craft-blank-line: calc(var(--font-text-size) * var(--craft-p-gap));
-}
-
-body .markdown-source-view.mod-cm6.is-live-preview > .cm-editor > .cm-scroller > .cm-sizer > .cm-contentContainer > .cm-content > .cm-line:not(.HyperMD-codeblock):has(> br:only-child) {
-  line-height: var(--craft-p-gap);
-}
+/* An empty line of the note keeps its full height in the editor, so paragraphs there sit a
+   line apart, wider than reading view's paragraph gap. Shrinking empty lines to that gap
+   breaks cursor movement: the editor steps up and down by about half a line of text, so j, k
+   and the arrow keys skip a line that short, and a height that depends on where the cursor
+   is makes the text jump as it moves. */
 
 /* The editor already shows the blank lines around headings, so subtract one to land on the same gap. */
 .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-1 { padding-block: max(0px, calc(var(--craft-h1-gap-above) - var(--craft-blank-line))) max(0px, calc(var(--craft-h1-gap-below) - var(--craft-blank-line))); }
@@ -911,6 +925,12 @@ body .markdown-source-view.mod-cm6.is-live-preview > .cm-editor > .cm-scroller >
 
 .markdown-source-view.mod-cm6.is-live-preview .cm-line:not(.HyperMD-list-line) + .cm-line.HyperMD-list-line {
   padding-top: 0;
+}
+
+/* A list typed straight under a line of text, with no blank line between, still starts
+   one paragraph gap below it, as it does in reading view. */
+.markdown-source-view.mod-cm6.is-live-preview .cm-line:not(.HyperMD-list-line):not(:has(> br:only-child)) + .cm-line.HyperMD-list-line {
+  padding-top: calc(var(--font-text-size) * var(--craft-p-gap));
 }
 
 .markdown-source-view.mod-cm6.is-live-preview .cm-line.HyperMD-list-line:has(+ .cm-line:not(.HyperMD-list-line)) {
